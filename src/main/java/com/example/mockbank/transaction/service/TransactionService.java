@@ -34,7 +34,7 @@ public class TransactionService {
             throw ApiException.notFound("Card not found");
         }
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        return PageResponse.from(transactionRepository.findByCardId(cardId, pageRequest).map(TransactionResponse::from));
+        return PageResponse.from(transactionRepository.findByCard_Id(cardId, pageRequest).map(TransactionResponse::from));
     }
 
     @Transactional(readOnly = true)

@@ -1,13 +1,19 @@
 package com.example.mockbank.transaction.entity;
 
+import com.example.mockbank.card.entity.Card;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -16,7 +22,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "transactions")
+@Table(name = "transactions", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_transactions_idempotency_key", columnNames = "idempotency_key")
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Transaction {
@@ -25,8 +33,10 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "card_id", nullable = false, updatable = false)
-    private UUID cardId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "card_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_transactions_card"))
+    private Card card;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, updatable = false)
@@ -57,10 +67,10 @@ public class Transaction {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    private Transaction(UUID cardId, TransactionType type, BigDecimal amount, TransactionStatus status,
+    private Transaction(Card card, TransactionType type, BigDecimal amount, TransactionStatus status,
                         String reasonCode, String description, BigDecimal balanceBefore,
                         BigDecimal balanceAfter, String idempotencyKey) {
-        this.cardId = cardId;
+        this.card = card;
         this.type = type;
         this.amount = amount;
         this.status = status;
@@ -72,16 +82,19 @@ public class Transaction {
         this.createdAt = Instant.now();
     }
 
-    public static Transaction success(UUID cardId, TransactionType type, BigDecimal amount, String description,
+    public UUID getCardId() {
+        return card.getId();
+    }
+
+    public static Transaction success(Card card, TransactionType type, BigDecimal amount, String description,
                                       BigDecimal balanceBefore, BigDecimal balanceAfter, String idempotencyKey) {
-        return new Transaction(cardId, type, amount, TransactionStatus.SUCCESS, null, description,
+        return new Transaction(card, type, amount, TransactionStatus.SUCCESS, null, description,
                 balanceBefore, balanceAfter, idempotencyKey);
     }
 
-
-    public static Transaction failed(UUID cardId, TransactionType type, BigDecimal amount, String reasonCode,
+    public static Transaction failed(Card card, TransactionType type, BigDecimal amount, String reasonCode,
                                      String description, BigDecimal balance, String idempotencyKey) {
-        return new Transaction(cardId, type, amount, TransactionStatus.FAILED, reasonCode, description,
+        return new Transaction(card, type, amount, TransactionStatus.FAILED, reasonCode, description,
                 balance, balance, idempotencyKey);
     }
 }

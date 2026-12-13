@@ -11,5 +11,5 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
 
     Optional<Transaction> findByIdempotencyKey(String idempotencyKey);
 
-    Page<Transaction> findByCardId(UUID cardId, Pageable pageable);
+    Page<Transaction> findByCard_Id(UUID cardId, Pageable pageable);
 }
